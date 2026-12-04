@@ -1,0 +1,54 @@
+name: Backend CI
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+      - chore/ci-cd-testing
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Maven verify
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: stark_vms_test
+          POSTGRES_USER: stark_vms_ci
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - '5432:5432'
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U stark_vms_ci -d stark_vms_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Run unit and integration tests
+        run: bash ./mvnw -B -ntp verify
+        env:
+          TEST_DB_URL: jdbc:postgresql://127.0.0.1:5432/stark_vms_test
+          TEST_DB_USERNAME: stark_vms_ci
+          TEST_DB_PASSWORD: ci-only-password
+          # Fixed signing key fixture for the disposable test environment.
+          TEST_JWT_SECRET: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=

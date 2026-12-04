@@ -188,8 +188,8 @@ vms-backend/
     │           ├── V4__remove_vehicle_photos.sql
     │           └── V5__rename_username_to_user_email.sql
     └── test/java/com/example/stark_vms_server/
-        ├── EndpointVerificationTests.java        every endpoint, against a real database
-        └── StarkVmsServerApplicationTests.java   context loads
+        ├── EndpointVerificationIT.java           every endpoint, against a real database
+        └── StarkVmsServerApplicationIT.java      context loads
 ```
 
 ## 7. API testing

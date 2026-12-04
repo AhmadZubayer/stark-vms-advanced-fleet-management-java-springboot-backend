@@ -1,5 +1,6 @@
 # Secrets never enter the image; the host supplies them as variables.
 .env
+.env.test
 
 target/
 .git/

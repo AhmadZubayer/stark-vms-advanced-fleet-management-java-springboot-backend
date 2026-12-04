@@ -26,9 +26,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-@SpringBootTest
+@SpringBootTest(properties = "spring.config.location=classpath:/application-test.properties")
 @AutoConfigureMockMvc
-class EndpointVerificationTests {
+class EndpointVerificationIT {
 
     private static final String TEST_USER_EMAIL = "endpoint-verify-user";
     private static final String TEST_PASSWORD = "endpoint-verify-password";
