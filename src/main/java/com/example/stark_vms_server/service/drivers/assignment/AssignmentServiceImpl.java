@@ -75,6 +75,9 @@ public class AssignmentServiceImpl implements AssignmentService {
         // close the vehicle's current assignment (change driver)
         Optional<VehicleDriverAssignment> current = repo.findByVehicleIdAndUnassignedAtIsNull(vehicleId);
         if (current.isPresent()) {
+            if (Boolean.TRUE.equals(req.requireUnassignedVehicle())) {
+                throw GlobalExceptionHandler.driverConflict("This vehicle already has a driver. Select another vehicle.");
+            }
             if (current.get().getDriver().getId().equals(driver.getId())) {
                 throw GlobalExceptionHandler.driverConflict("This driver is already assigned to the vehicle.");
             }

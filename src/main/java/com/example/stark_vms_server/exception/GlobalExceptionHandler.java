@@ -126,6 +126,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         }
 
 
+        if (constraint.equals("tracked_vehicles_vehicle_id_fkey")) {
+            return failure(HttpStatus.CONFLICT, request,
+                    "Remove the vehicle from tracking before deleting it.");
+        }
+
         if (constraint.equals("uq_drivers_license_number")) {
             return failure(HttpStatus.CONFLICT, request, "A driver with that license number already exists.");
         }
@@ -233,6 +238,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static String parameterName(MethodParameter parameter) {
         String name = parameter.getParameterName();
         return name != null ? name : "request";
+    }
+
+    public static ResponseStatusException simulatorUnavailable() {
+        return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "The tracking simulator is not reachable.");
+    }
+
+    public static ResponseStatusException trackingConflict(String reason) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, reason);
     }
 
     private static String violatedConstraint(DataIntegrityViolationException exception) {

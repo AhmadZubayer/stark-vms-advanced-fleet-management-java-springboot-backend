@@ -5,5 +5,10 @@ import jakarta.validation.constraints.Size;
 
 public record AssignDriverRequest(
         @NotNull Long driverId,
-        @Size(max = 255) String note
-) {}
+        @Size(max = 255) String note,
+        Boolean requireUnassignedVehicle
+) {
+    public AssignDriverRequest(Long driverId, String note) {
+        this(driverId, note, false);
+    }
+}

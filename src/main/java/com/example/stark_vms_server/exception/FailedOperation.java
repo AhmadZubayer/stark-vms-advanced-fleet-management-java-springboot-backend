@@ -27,6 +27,10 @@ public final class FailedOperation {
         String verb = method == null ? "" : method.toUpperCase(Locale.ROOT);
         String target = path == null ? "" : path;
 
+        if (target.equals("/api/tracking") || target.startsWith("/api/tracking/")) {
+            return "Live tracking request failed.";
+        }
+
         boolean maintenance = target.startsWith(MAINTENANCE)
                 || (target.startsWith(VEHICLES) && target.contains("/maintenance"));
         if (maintenance) {

@@ -36,6 +36,17 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
             @Param("term") String term, @Param("status") String status, Pageable pageable
     );
 
+    @Query("""
+            select v from Vehicle v
+            where v.status in ('ACTIVE', 'MAINTENANCE')
+              and (:q = '' or lower(v.vehicleNumber) like :q)
+              and not exists (
+                select a.id from VehicleDriverAssignment a
+                where a.vehicle = v and a.unassignedAt is null
+              )
+            """)
+    Page<Vehicle> findAvailableForAssignment(@Param("q") String q, Pageable pageable);
+
     Page<Vehicle> findByStatus(String status, Pageable pageable);
 
     @Query("select vehicle.status as status, count(vehicle) as total from Vehicle vehicle "
