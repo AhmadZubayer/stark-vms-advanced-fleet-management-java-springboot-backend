@@ -4,6 +4,7 @@ import java.util.Locale;
 
 public final class FailedOperation {
     private static final String VEHICLES = "/api/vehicles";
+    private static final String MAINTENANCE = "/api/maintenance";
     private static final String LOGIN = "/api/auth/login";
     private static final String ME = "/api/auth/me";
     private static final String HEALTH = "/api/health";
@@ -25,6 +26,17 @@ public final class FailedOperation {
         String verb = method == null ? "" : method.toUpperCase(Locale.ROOT);
         String target = path == null ? "" : path;
 
+        boolean maintenance = target.startsWith(MAINTENANCE)
+                || (target.startsWith(VEHICLES) && target.contains("/maintenance"));
+        if (maintenance) {
+            return switch (verb) {
+                case "POST" -> "Maintenance creation failed.";
+                case "PUT", "PATCH" -> "Maintenance update failed.";
+                case "DELETE" -> "Maintenance deletion failed.";
+                case "GET" -> "Maintenance could not be loaded.";
+                default -> "Maintenance request failed.";
+            };
+        }
         if (target.startsWith(VEHICLES)) {
             boolean collection = target.equals(VEHICLES) || target.startsWith(VEHICLES + "?");
             return switch (verb) {
