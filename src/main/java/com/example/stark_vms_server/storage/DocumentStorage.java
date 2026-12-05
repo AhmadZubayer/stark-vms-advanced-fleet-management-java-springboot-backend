@@ -1,6 +1,7 @@
 package com.example.stark_vms_server.storage;
 
 import java.net.URI;
+import org.springframework.http.MediaType;
 import org.springframework.web.multipart.MultipartFile;
 
 public interface DocumentStorage {
@@ -8,6 +9,8 @@ public interface DocumentStorage {
     Location location();
 
     StoredFile upload(String objectKey, MultipartFile file);
+
+    StoredFile uploadValidated(String objectKey, MediaType contentType, byte[] bytes);
 
     URI signedDownloadUrl(String objectKey, String filename);
 

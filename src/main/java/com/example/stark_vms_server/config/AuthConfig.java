@@ -80,7 +80,8 @@ public class AuthConfig {
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, DOCS_PATHS).permitAll()
-                        .requestMatchers("/api/maintenance/**", "/api/vehicles/*/maintenance")
+                        .requestMatchers("/api/maintenance/**", "/api/vehicles/*/maintenance",
+                                "/api/drivers/**", "/api/vehicles/*/driver", "/api/vehicles/*/drivers")
                         .access((authentication, context) -> new AuthorizationDecision(
                                 !auth.adminEmail().isEmpty()
                                         && authentication.get() instanceof JwtAuthenticationToken token

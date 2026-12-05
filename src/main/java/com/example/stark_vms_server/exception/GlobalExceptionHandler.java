@@ -125,6 +125,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                     "Remove the vehicle's maintenance records before deleting it.");
         }
 
+
+        if (constraint.equals("uq_drivers_license_number")) {
+            return failure(HttpStatus.CONFLICT, request, "A driver with that license number already exists.");
+        }
+        if (constraint.equals("uq_assignment_active_vehicle")) {
+            return failure(HttpStatus.CONFLICT, request, "This vehicle already has an active driver.");
+        }
+        if (constraint.equals("uq_assignment_active_driver")) {
+            return failure(HttpStatus.CONFLICT, request, "This driver is already assigned to a vehicle.");
+        }
+        if (constraint.equals("vehicle_driver_assignments_vehicle_id_fkey")) {
+            return failure(HttpStatus.CONFLICT, request,
+                    "Vehicles with driver assignment history cannot be deleted.");
+        }
+
         logger.error("Unexpected database constraint violation", exception);
         return failure(
                 HttpStatus.INTERNAL_SERVER_ERROR, request,
@@ -229,5 +244,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     public record FieldViolation(String field, String message) {
+    }
+
+    public static ResponseStatusException driverNotFound(long id) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Driver " + id + " was not found.");
+    }
+
+    public static ResponseStatusException driverConflict(String reason) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, reason);
+    }
+
+    public static ResponseStatusException invalidFile(String reason) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, reason);
     }
 }
