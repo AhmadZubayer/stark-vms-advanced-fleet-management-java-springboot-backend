@@ -7,12 +7,16 @@ import java.time.Duration;
 import java.util.List;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 @Component
 public class SimulatorClient {
 
+    private static final Logger log = LoggerFactory.getLogger(SimulatorClient.class);
     private final RestClient client;
 
     public SimulatorClient(SimulatorProperties properties) {
@@ -41,7 +45,11 @@ public class SimulatorClient {
     private void post(RestClient.RequestHeadersSpec<?> request) {
         try {
             request.retrieve().toBodilessEntity();
+        } catch (RestClientResponseException exception) {
+            log.warn("Simulator request rejected with HTTP {}", exception.getStatusCode().value());
+            throw simulatorUnavailable();
         } catch (RestClientException exception) {
+            log.warn("Simulator transport failed: {}", exception.getMostSpecificCause().getClass().getSimpleName());
             throw simulatorUnavailable();
         }
     }
