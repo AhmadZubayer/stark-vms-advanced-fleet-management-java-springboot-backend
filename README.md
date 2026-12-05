@@ -257,4 +257,8 @@ vms-backend/
 | 12 | `DELETE /api/vehicles/{id}`         | Delete a vehicle, answering `200` with a message and `data: null` | Yes            |
 | 13 | `GET /docs`                         | Swagger UI                                                            | No             |
 | 14 | `GET /v3/api-docs`                  | OpenAPI document                                                      | No             |
-"# stark-vms-advanced-fleet-management-java-springboot-backend" 
+"# stark-vms-advanced-fleet-management-java-springboot-backend"
+
+Run `./mvnw test` for database-free unit tests. Run `./mvnw verify` to also execute the Spring Boot integration tests against the isolated test database configured in `.env.test`.
+
+Pull requests run Maven verification with Java 17 and a disposable PostgreSQL database in GitHub Actions. The `main` branch requires a pull request and passing Maven checks. Vercel builds changes to `main` and requires the `Maven verify` deployment check before production promotion.
