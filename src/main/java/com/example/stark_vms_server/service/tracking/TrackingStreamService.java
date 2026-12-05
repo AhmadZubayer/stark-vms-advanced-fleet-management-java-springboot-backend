@@ -2,6 +2,7 @@ package com.example.stark_vms_server.service.tracking;
 
 import com.example.stark_vms_server.dto.tracking.LivePositionResponse;
 import java.io.IOException;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -20,6 +21,7 @@ public class TrackingStreamService {
     private final SimulatorClient simulator;
     private final Set<SseEmitter> emitters = ConcurrentHashMap.newKeySet();
     private List<LivePositionResponse> last;
+    private Instant nextStartAttempt = Instant.MIN;
 
     public TrackingStreamService(TrackingService tracking, SimulatorClient simulator) {
         this.tracking = tracking;
@@ -34,11 +36,7 @@ public class TrackingStreamService {
         emitter.onError(error -> emitters.remove(emitter));
         emitters.add(emitter);
         if (first) {
-            try {
-                tracking.start();
-            } catch (RuntimeException exception) {
-                log.warn("Could not auto-start the live tracking simulator");
-            }
+            ensureStarted();
             last = read();
         }
         if (last != null) {
@@ -55,6 +53,10 @@ public class TrackingStreamService {
             return;
         }
         List<LivePositionResponse> snapshot = read();
+        if (snapshot != null && !snapshot.isEmpty()
+                && snapshot.stream().noneMatch(LivePositionResponse::online)) {
+            ensureStarted();
+        }
         if (snapshot == null) {
             if (last != null) {
                 emitters.forEach(this::sendUnavailable);
@@ -75,6 +77,19 @@ public class TrackingStreamService {
             } catch (RuntimeException exception) {
                 log.warn("Simulator keepalive failed");
             }
+        }
+    }
+
+    private void ensureStarted() {
+        Instant now = Instant.now();
+        if (now.isBefore(nextStartAttempt)) {
+            return;
+        }
+        nextStartAttempt = now.plusSeconds(30);
+        try {
+            tracking.start();
+        } catch (RuntimeException exception) {
+            log.warn("Simulator start failed; retrying while subscribers remain connected");
         }
     }
 
