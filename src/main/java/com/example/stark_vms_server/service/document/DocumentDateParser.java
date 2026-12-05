@@ -18,6 +18,7 @@ public class DocumentDateParser {
             formatter("d/M/uuuu"),
             formatter("d-M-uuuu"),
             formatter("d.M.uuuu"),
+            formatter("d-MMM-uuuu"),
             formatter("d MMM uuuu"),
             formatter("d MMMM uuuu")
     );
@@ -61,7 +62,8 @@ public class DocumentDateParser {
             }
         }
 
-        return result.toString().strip().replaceAll(" +", " ");
+        return result.toString().strip().replaceAll(" +", " ")
+                .replaceAll("(?<=\\d)\\h*([/.-])\\h*(?=\\d)", "$1");
     }
 
     private static DateTimeFormatter formatter(String pattern) {

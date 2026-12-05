@@ -24,7 +24,14 @@ import java.awt.Font;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Map;
 import java.util.UUID;
+import com.example.stark_vms_server.entity.document.VehicleDocument;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.data.domain.Pageable;
 import javax.imageio.ImageIO;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -159,6 +166,73 @@ class VehicleDocumentIT {
             assertScan(pdfFile(null), token);
         } finally {
             image.flush();
+            users.deleteById(owner);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "REGISTRATION_CERTIFICATE, Registration Valid Until",
+            "TAX_TOKEN, Tax Paid Up To",
+            "INSURANCE, Policy Expiry",
+            "FITNESS_CERTIFICATE, Fitness Valid Till"
+    })
+    void suggestsTheExpiryFromRealOcrAndAcceptsFiveMegabytes(String type, String expiryLabel)
+            throws Exception {
+        String owner = "typed-ocr-" + UUID.randomUUID() + "@example.test";
+        users.save(new User(owner, passwords.encode("test-password")));
+        var vehicle = vehicles.save(new Vehicle(
+                "OCR-" + UUID.randomUUID(), "Test", "Test", "Test", "CAR", "ACTIVE"));
+        var image = new BufferedImage(1750, 270, BufferedImage.TYPE_BYTE_GRAY);
+        try {
+            var graphics = image.createGraphics();
+            try {
+                graphics.setColor(Color.WHITE);
+                graphics.fillRect(0, 0, image.getWidth(), image.getHeight());
+                graphics.setColor(Color.BLACK);
+                graphics.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 50));
+                graphics.drawString("Document Number: DOC-12345", 25, 80);
+                graphics.drawString("Issue Date: 02/01/2026", 25, 150);
+                graphics.drawString(expiryLabel + ": 04/12/2027", 25, 220);
+            } finally {
+                graphics.dispose();
+            }
+
+            var output = new ByteArrayOutputStream();
+            ImageIO.write(image, "png", output);
+            String token = signIn(owner);
+            var scan = new MockMultipartFile("file", "scan.png", "image/png", output.toByteArray());
+            mvc.perform(multipart("/api/documents/scan").file(scan).param("type", type)
+                            .header("Authorization", token))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.documentNumber").value("DOC-12345"))
+                    .andExpect(jsonPath("$.data.issueDate").value("2026-01-02"))
+                    .andExpect(jsonPath("$.data.expiryDate").value("2027-12-04"));
+
+            int limit = 5 * 1024 * 1024;
+            byte[] sample = pdfFile(null).getBytes();
+            int footer = new String(sample, StandardCharsets.ISO_8859_1).lastIndexOf("startxref");
+            byte[] padded = new byte[limit];
+            Arrays.fill(padded, (byte) '\n');
+            System.arraycopy(sample, 0, padded, 0, footer);
+            System.arraycopy(sample, footer, padded, limit - (sample.length - footer), sample.length - footer);
+            var metadata = new MockMultipartFile("metadata", "metadata.json", "application/json",
+                    json.writeValueAsBytes(Map.of("type", type, "confirmed", true, "expiryDate", "2027-12-04")));
+            when(storage.location()).thenReturn(new DocumentStorage.Location("SUPABASE", "vehicle-documents"));
+
+            mvc.perform(multipart("/api/vehicles/" + vehicle.getId() + "/documents")
+                            .file(new MockMultipartFile("file", "document.pdf", "application/pdf", padded))
+                            .file(metadata).header("Authorization", token))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.data.fileSizeBytes").value(limit))
+                    .andExpect(jsonPath("$.data.expiryDate").value("2027-12-04"));
+        } finally {
+            image.flush();
+            for (var status : VehicleDocument.Status.values()) {
+                documents.deleteAll(documents.findByVehicleIdAndOwnerUserEmailAndStatus(
+                        vehicle.getId(), owner, status, Pageable.unpaged()).getContent());
+            }
+            vehicles.deleteById(vehicle.getId());
             users.deleteById(owner);
         }
     }

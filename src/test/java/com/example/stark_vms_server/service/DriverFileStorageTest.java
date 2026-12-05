@@ -20,12 +20,12 @@ class DriverFileStorageTest {
 
     @Test
     void checksPhotoSizeBeforeStorage() {
-        var photo = new MockMultipartFile("file", "photo.png", "image/png", new byte[2 * 1024 * 1024 + 1]);
+        var photo = new MockMultipartFile("file", "photo.png", "image/png", new byte[5 * 1024 * 1024 + 1]);
 
         assertThatThrownBy(() -> files.replace(DriverFileType.PHOTO, photo, null))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("413")
-                .hasMessageContaining("Photo must be 2 MB or smaller.");
+                .hasMessageContaining("The file must be 5 MB or smaller.");
         verifyNoInteractions(storage);
     }
 

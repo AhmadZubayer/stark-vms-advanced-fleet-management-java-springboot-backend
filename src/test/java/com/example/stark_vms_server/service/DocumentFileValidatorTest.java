@@ -46,7 +46,7 @@ class DocumentFileValidatorTest {
     @Test
     void rejectsEmptyAndOversizedFiles() {
         assertRejected(upload("photo.png", new byte[0]), HttpStatus.BAD_REQUEST);
-        assertRejected(upload("photo.png", new byte[3 * 1024 * 1024 + 1]), HttpStatus.CONTENT_TOO_LARGE);
+        assertRejected(upload("photo.png", new byte[5 * 1024 * 1024 + 1]), HttpStatus.CONTENT_TOO_LARGE);
     }
 
     private static MockMultipartFile pdfUpload(PDDocument pdf) throws Exception {

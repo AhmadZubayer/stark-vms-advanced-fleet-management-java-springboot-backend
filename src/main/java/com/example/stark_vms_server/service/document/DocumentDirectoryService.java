@@ -33,7 +33,7 @@ public class DocumentDirectoryService {
     }
 
     public Page<DocumentDirectoryItem> list(String owner, String search, VehicleDocument.Type type,
-                                            DocumentExpiry expiry, Pageable pageable) {
+                                            DocumentExpiry expiry, boolean attention, Pageable pageable) {
         LocalDate today = DocumentExpiry.today();
         LocalDate warningDate = today.plusDays(DocumentExpiry.WARNING_DAYS);
         Specification<VehicleDocument> query = (root, criteria, cb) -> cb.and(
@@ -41,6 +41,9 @@ public class DocumentDirectoryService {
                 cb.equal(root.get("status"), VehicleDocument.Status.ACTIVE));
         if (type != null) {
             query = query.and((root, criteria, cb) -> cb.equal(root.get("type"), type));
+        }
+        if (attention) {
+            query = query.and((root, criteria, cb) -> cb.lessThanOrEqualTo(root.get("expiryDate"), warningDate));
         }
         if (expiry != null) {
             query = query.and((root, criteria, cb) -> {

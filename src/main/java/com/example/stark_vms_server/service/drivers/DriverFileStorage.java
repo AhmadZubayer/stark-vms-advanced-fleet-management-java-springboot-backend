@@ -26,8 +26,6 @@ import org.springframework.web.server.ResponseStatusException;
 public class DriverFileStorage {
 
     private static final Logger log = LoggerFactory.getLogger(DriverFileStorage.class);
-    private static final long MAX_PHOTO_BYTES = 2L * 1024 * 1024;
-    private static final long MAX_PDF_BYTES = 5L * 1024 * 1024;
     private static final MediaType WEBP = MediaType.valueOf("image/webp");
 
     private final DocumentFileValidator validator;
@@ -40,13 +38,13 @@ public class DriverFileStorage {
 
     public String replace(DriverFileType type, MultipartFile file, String previousKey) {
         boolean photo = type == DriverFileType.PHOTO;
-        long maxBytes = photo ? MAX_PHOTO_BYTES : MAX_PDF_BYTES;
+        long maxBytes = DocumentFileValidator.MAX_FILE_BYTES;
         if (file.isEmpty()) {
             throw invalidFile("File is required.");
         }
         if (file.getSize() > maxBytes) {
             throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE,
-                    photo ? "Photo must be 2 MB or smaller." : "Document must be 5 MB or smaller.");
+                    "The file must be 5 MB or smaller.");
         }
 
         byte[] bytes = read(file);

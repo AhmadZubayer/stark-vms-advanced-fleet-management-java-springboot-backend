@@ -89,6 +89,11 @@ class FleetIntegrationIT {
                     .andExpect(jsonPath("$.data.content[0].document.documentNumber").value("OTHER-1"))
                     .andExpect(jsonPath("$.data.content[0].expiryStatus").value("EXPIRED"));
 
+            mvc.perform(get("/api/documents").header(HttpHeaders.AUTHORIZATION, admin)
+                            .param("attention", "true").param("q", vehicle.getVehicleNumber()))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.page.totalElements").value(2))
+                    .andExpect(jsonPath("$.data.content[1].expiryStatus").value("EXPIRING_SOON"));
+
             mvc.perform(get("/api/documents").header(HttpHeaders.AUTHORIZATION, ordinary).param("q", "OTHER-1"))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.data.page.totalElements").value(0));
             mvc.perform(get("/api/documents").header(HttpHeaders.AUTHORIZATION, admin).param("sort", "invalid"))

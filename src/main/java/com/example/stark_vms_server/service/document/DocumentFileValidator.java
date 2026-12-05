@@ -19,7 +19,7 @@ import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
 @Component
 public class DocumentFileValidator {
 
-    private static final long MAX_FILE_BYTES = 3L * 1024 * 1024;
+    public static final long MAX_FILE_BYTES = 5L * 1024 * 1024;
     private static final int MAX_PDF_PAGES = 10;
     private static final long MAX_IMAGE_PIXELS = 12_000_000L;
 

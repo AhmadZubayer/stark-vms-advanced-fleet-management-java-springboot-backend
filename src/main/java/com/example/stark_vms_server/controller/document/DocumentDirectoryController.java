@@ -33,8 +33,9 @@ public class DocumentDirectoryController {
             @RequestParam(required = false) @Size(max = 64) String q,
             @RequestParam(required = false) VehicleDocument.Type type,
             @RequestParam(required = false) DocumentExpiry expiry,
+            @RequestParam(defaultValue = "false") boolean attention,
             @PageableDefault(size = 20, sort = "expiryDate") Pageable pageable) {
-        var page = new PagedModel<>(documents.list(jwt.getSubject(), q, type, expiry, pageable));
+        var page = new PagedModel<>(documents.list(jwt.getSubject(), q, type, expiry, attention, pageable));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(SendResponse.ok("Documents loaded successfully.", page));
     }

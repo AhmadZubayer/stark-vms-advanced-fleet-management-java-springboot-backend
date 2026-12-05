@@ -2,7 +2,7 @@
 
 Driver management and assignment routes use the existing administrator account. Flyway V8 creates driver and assignment tables, links the assigning account to `app_users.user_email`, enforces case-insensitive license uniqueness, and limits active assignments to one per vehicle and per driver.
 
-Assignment changes close the previous record and retain its history. Driver files use the existing private storage bucket and authorized signed downloads. Photos are limited to 2 MB and license or identity PDFs to 5 MB. The servlet rejects files over 5 MB and multipart requests over 6 MB. The separate OCR document validator still limits scans to 3 MB.
+Assignment changes close the previous record and retain its history. Driver files use the existing private storage bucket and authorized signed downloads. Driver files and vehicle document scans use a 5 MB file limit after Flyway V10. The servlet rejects multipart requests over 6 MB.
 
 ## Automated verification
 
