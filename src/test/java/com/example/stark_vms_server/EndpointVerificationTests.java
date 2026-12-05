@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-@SpringBootTest
+@SpringBootTest(properties = "spring.config.location=classpath:/application-test.properties")
 @AutoConfigureMockMvc
 class EndpointVerificationTests {
 
@@ -227,6 +227,17 @@ class EndpointVerificationTests {
                     tree(spec).path("paths").has("/api/vehicles")
                             && tree(spec).path("paths").has("/api/auth/login"),
                     "paths=" + tree(spec).path("paths").propertyNames());
+            JsonNode paths = tree(spec).path("paths");
+            String documents = "/api/vehicles/{vehicleId}/documents";
+            record("spec documents all vehicle document routes",
+                    paths.path("/api/documents/scan").has("post")
+                            && paths.path(documents).has("post")
+                            && paths.path(documents).has("get")
+                            && paths.path(documents + "/{id}").has("get")
+                            && paths.path(documents + "/{id}").has("put")
+                            && paths.path(documents + "/{id}").has("delete")
+                            && paths.path(documents + "/{id}/download").has("get"),
+                    "paths=" + paths.propertyNames());
             record("spec declares the bearer scheme",
                     tree(spec).path("components").path("securitySchemes").has("bearerAuth"),
                     "schemes=" + tree(spec).path("components").path("securitySchemes").propertyNames());
