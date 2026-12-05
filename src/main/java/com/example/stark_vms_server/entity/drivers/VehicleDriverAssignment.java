@@ -1,7 +1,7 @@
 package com.example.stark_vms_server.entity.drivers;
 
-import com.example.stark_vms_server.entity.User;
-import com.example.stark_vms_server.entity.Vehicle;
+import com.example.stark_vms_server.entity.auth.User;
+import com.example.stark_vms_server.entity.vehicle.Vehicle;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;

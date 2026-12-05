@@ -1,5 +1,7 @@
 package com.example.stark_vms_server.service;
 
+import com.example.stark_vms_server.service.document.DocumentFileValidator;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

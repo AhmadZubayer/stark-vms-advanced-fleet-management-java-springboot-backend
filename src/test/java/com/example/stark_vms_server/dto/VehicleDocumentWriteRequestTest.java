@@ -1,9 +1,11 @@
 package com.example.stark_vms_server.dto;
 
+import com.example.stark_vms_server.dto.document.VehicleDocumentWriteRequest;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.example.stark_vms_server.entity.VehicleDocument;
+import com.example.stark_vms_server.entity.document.VehicleDocument;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;

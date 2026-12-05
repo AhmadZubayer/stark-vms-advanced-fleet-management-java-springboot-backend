@@ -1,5 +1,8 @@
 package com.example.stark_vms_server.entity;
 
+import com.example.stark_vms_server.entity.document.VehicleDocument;
+import com.example.stark_vms_server.entity.vehicle.Vehicle;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;

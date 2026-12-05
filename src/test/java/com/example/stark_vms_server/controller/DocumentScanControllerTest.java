@@ -1,5 +1,7 @@
 package com.example.stark_vms_server.controller;
 
+import com.example.stark_vms_server.controller.document.DocumentScanController;
+
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -12,10 +14,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.stark_vms_server.dto.DocumentScanResponse;
+import com.example.stark_vms_server.dto.document.DocumentScanResponse;
 import com.example.stark_vms_server.exception.GlobalExceptionHandler;
-import com.example.stark_vms_server.service.DocumentFieldExtractor;
-import com.example.stark_vms_server.service.DocumentTextExtractionService;
+import com.example.stark_vms_server.service.document.DocumentFieldExtractor;
+import com.example.stark_vms_server.service.document.DocumentTextExtractionService;
 import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -13,11 +13,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.stark_vms_server.entity.User;
-import com.example.stark_vms_server.entity.Vehicle;
-import com.example.stark_vms_server.repository.UserRepository;
-import com.example.stark_vms_server.repository.VehicleDocumentRepository;
-import com.example.stark_vms_server.repository.VehicleRepository;
+import com.example.stark_vms_server.entity.auth.User;
+import com.example.stark_vms_server.entity.vehicle.Vehicle;
+import com.example.stark_vms_server.repository.auth.UserRepository;
+import com.example.stark_vms_server.repository.document.VehicleDocumentRepository;
+import com.example.stark_vms_server.repository.vehicle.VehicleRepository;
 import com.example.stark_vms_server.storage.DocumentStorage;
 import java.awt.Color;
 import java.awt.Font;
@@ -122,7 +122,7 @@ class VehicleDocumentIT {
             mvc.perform(get(path).header("Authorization", ownerToken)).andExpect(status().isNotFound());
             verify(storage).delete(key);
         } finally {
-            for (var status : com.example.stark_vms_server.entity.VehicleDocument.Status.values()) {
+            for (var status : com.example.stark_vms_server.entity.document.VehicleDocument.Status.values()) {
                 documents.deleteAll(documents.findByVehicleIdAndOwnerUserEmailAndStatus(
                         vehicle.getId(), owner, status, org.springframework.data.domain.Pageable.unpaged()
                 ).getContent());

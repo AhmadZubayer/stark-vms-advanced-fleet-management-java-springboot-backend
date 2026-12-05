@@ -3,7 +3,7 @@ package com.example.stark_vms_server.service.drivers;
 import static com.example.stark_vms_server.exception.GlobalExceptionHandler.invalidFile;
 
 import com.example.stark_vms_server.entity.drivers.DriverFileType;
-import com.example.stark_vms_server.service.DocumentFileValidator;
+import com.example.stark_vms_server.service.document.DocumentFileValidator;
 import com.example.stark_vms_server.storage.DocumentStorage;
 import java.io.IOException;
 import java.net.URI;

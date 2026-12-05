@@ -16,7 +16,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import com.example.stark_vms_server.config.StorageConfig;
 import com.example.stark_vms_server.config.StorageProperties;
-import com.example.stark_vms_server.service.DocumentFileValidator;
+import com.example.stark_vms_server.service.document.DocumentFileValidator;
 import java.net.SocketTimeoutException;
 import java.net.URI;
 import org.junit.jupiter.api.BeforeEach;
