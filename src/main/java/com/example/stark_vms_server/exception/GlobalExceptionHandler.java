@@ -108,15 +108,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<SendResponse<Void>> handleDataIntegrityViolation(
             DataIntegrityViolationException exception, HttpServletRequest request) {
-        if (violatedConstraint(exception).equals(VEHICLE_NUMBER_INDEX)) {
+        String constraint = violatedConstraint(exception);
+        if (constraint.equals(VEHICLE_NUMBER_INDEX)) {
             return failure(
                     HttpStatus.CONFLICT, request, "A vehicle with that number already exists."
             );
         }
 
-        if (violatedConstraint(exception).equals("vehicle_documents_vehicle_id_fkey")) {
+        if (constraint.equals("vehicle_documents_vehicle_id_fkey")) {
             return failure(HttpStatus.CONFLICT, request,
                     "Remove the vehicle's documents before deleting it.");
+        }
+
+        if (constraint.equals("maintenance_records_vehicle_id_fkey")) {
+            return failure(HttpStatus.CONFLICT, request,
+                    "Remove the vehicle's maintenance records before deleting it.");
         }
 
         logger.error("Unexpected database constraint violation", exception);
@@ -162,6 +168,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return new ResponseStatusException(
                 HttpStatus.NOT_FOUND, "Vehicle " + id + " was not found."
         );
+    }
+
+    public static ResponseStatusException maintenanceNotFound(long id) {
+        return new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Maintenance record " + id + " was not found.");
+    }
+
+    public static ResponseStatusException invalidMaintenanceState(String reason) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, reason);
+    }
+
+    public static ResponseStatusException invalidMaintenanceDate() {
+        return new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "Maintenance date cannot be in the past.");
     }
 
     public static ResponseStatusException pageOffsetTooLarge() {

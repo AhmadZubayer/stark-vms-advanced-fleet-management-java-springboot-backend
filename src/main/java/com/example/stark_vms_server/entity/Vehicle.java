@@ -88,6 +88,10 @@ public class Vehicle {
         this.status = status;
     }
 
+    public void setStatus(Status status) {
+        this.status = status.name();
+    }
+
     public enum Type {
         CAR, SEDAN, SUV, HATCHBACK, PICKUP, VAN, BUS, TRUCK, MOTORCYCLE, OTHER;
 
