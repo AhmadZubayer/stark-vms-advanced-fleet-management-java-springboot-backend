@@ -15,12 +15,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.stark_vms_server.entity.User;
-import com.example.stark_vms_server.entity.Vehicle;
-import com.example.stark_vms_server.repository.AssignmentRepository;
-import com.example.stark_vms_server.repository.DriverRepository;
-import com.example.stark_vms_server.repository.UserRepository;
-import com.example.stark_vms_server.repository.VehicleRepository;
+import com.example.stark_vms_server.entity.auth.User;
+import com.example.stark_vms_server.entity.vehicle.Vehicle;
+import com.example.stark_vms_server.repository.drivers.AssignmentRepository;
+import com.example.stark_vms_server.repository.drivers.DriverRepository;
+import com.example.stark_vms_server.repository.auth.UserRepository;
+import com.example.stark_vms_server.repository.vehicle.VehicleRepository;
 import com.example.stark_vms_server.storage.DocumentStorage;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -145,6 +145,8 @@ class DriverManagementIT {
                 .andExpect(status().isConflict());
 
         assign(vehicle, next, 200);
+        mvc.perform(get(path + "/driver").header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.driverId").value(next));
         mvc.perform(get(DRIVERS + "/" + next).header(HttpHeaders.AUTHORIZATION, adminToken))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.currentVehicleId").value(vehicle));
         mvc.perform(get(path + "/drivers").header(HttpHeaders.AUTHORIZATION, adminToken))
@@ -154,6 +156,8 @@ class DriverManagementIT {
                 .andExpect(jsonPath("$.content[1].unassignedAt").isNotEmpty());
 
         mvc.perform(delete(path + "/driver").header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(path + "/driver").header(HttpHeaders.AUTHORIZATION, adminToken))
                 .andExpect(status().isNoContent());
         mvc.perform(delete(path + "/driver").header(HttpHeaders.AUTHORIZATION, adminToken))
                 .andExpect(status().isConflict())

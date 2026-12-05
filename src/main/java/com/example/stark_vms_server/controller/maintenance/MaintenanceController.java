@@ -1,9 +1,13 @@
 package com.example.stark_vms_server.controller.maintenance;
 
-import com.example.stark_vms_server.dto.MaintenanceRequest;
-import com.example.stark_vms_server.dto.MaintenanceResponse;
+import com.example.stark_vms_server.dto.maintenance.MaintenanceRequest;
+import com.example.stark_vms_server.dto.maintenance.MaintenanceResponse;
 import com.example.stark_vms_server.service.maintenance.MaintenanceService;
+import com.example.stark_vms_server.entity.maintenance.MaintenanceStatus;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
+import org.springframework.data.web.PagedModel;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -34,6 +38,20 @@ public class MaintenanceController {
     public ResponseEntity<MaintenanceResponse> create(@PathVariable Long vehicleId,
                                                       @Valid @RequestBody MaintenanceRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(vehicleId, request));
+    }
+
+    @PostMapping("/vehicles/{vehicleId}/maintenance/completed")
+    public ResponseEntity<MaintenanceResponse> recordCompleted(@PathVariable Long vehicleId,
+                                                              @Valid @RequestBody MaintenanceRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.recordCompleted(vehicleId, request));
+    }
+
+    @GetMapping("/maintenance")
+    public PagedModel<MaintenanceResponse> search(
+            @RequestParam(required = false) @Size(max = 64) String q,
+            @RequestParam(required = false) MaintenanceStatus status,
+            @PageableDefault(size = 20, sort = "maintenanceDate", direction = Sort.Direction.DESC) Pageable pageable) {
+        return new PagedModel<>(service.search(q, status, pageable));
     }
 
     @GetMapping("/vehicles/{vehicleId}/maintenance")

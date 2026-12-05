@@ -1,0 +1,1 @@
+ALTER TABLE vehicles ADD COLUMN photo_path VARCHAR(255);

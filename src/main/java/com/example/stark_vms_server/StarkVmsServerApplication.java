@@ -1,6 +1,6 @@
 package com.example.stark_vms_server;
 
-import com.example.stark_vms_server.config.OcrProperties;
+import com.example.stark_vms_server.config.document.OcrProperties;
 import com.example.stark_vms_server.config.StorageProviderProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

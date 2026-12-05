@@ -8,9 +8,11 @@ import com.example.stark_vms_server.entity.drivers.DriverFileType;
 import com.example.stark_vms_server.entity.drivers.DriverStatus;
 import com.example.stark_vms_server.entity.drivers.VehicleDriverAssignment;
 import com.example.stark_vms_server.exception.GlobalExceptionHandler;
-import com.example.stark_vms_server.repository.AssignmentRepository;
-import com.example.stark_vms_server.repository.DriverRepository;
+import com.example.stark_vms_server.repository.drivers.AssignmentRepository;
+import com.example.stark_vms_server.repository.drivers.DriverRepository;
 import java.net.URI;
+import java.util.Locale;
+import com.example.stark_vms_server.storage.FleetFileStorage;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -38,9 +40,9 @@ public class DriverServiceImpl implements DriverService {
 
     private final DriverRepository repo;
     private final AssignmentRepository assignmentRepo;
-    private final DriverFileStorage storage;
+    private final FleetFileStorage storage;
 
-    public DriverServiceImpl(DriverRepository repo, AssignmentRepository assignmentRepo, DriverFileStorage storage) {
+    public DriverServiceImpl(DriverRepository repo, AssignmentRepository assignmentRepo, FleetFileStorage storage) {
         this.repo = repo;
         this.assignmentRepo = assignmentRepo;
         this.storage = storage;
@@ -113,7 +115,7 @@ public class DriverServiceImpl implements DriverService {
     @Override
     public DriverResponse uploadFile(Long id, DriverFileType type, MultipartFile file) {
         Driver d = findForUpdate(id);
-        String newPath = storage.replace(type, file, fileKey(d, type));
+        String newPath = storage.replace(type == DriverFileType.PHOTO, file, fileKey(d, type));
         switch (type) {
             case PHOTO -> d.setPhotoPath(newPath);
             case NID_DOCUMENT -> d.setNidDocumentPath(newPath);
@@ -143,7 +145,7 @@ public class DriverServiceImpl implements DriverService {
         if (key == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "The driver file was not found.");
         }
-        return storage.download(key, type);
+        return storage.download(key, type.name().toLowerCase(Locale.ROOT));
     }
 
     private void apply(Driver driver, DriverRequest request) {

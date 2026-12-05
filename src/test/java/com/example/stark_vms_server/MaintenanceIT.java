@@ -11,14 +11,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.stark_vms_server.entity.MaintenanceRecord;
-import com.example.stark_vms_server.entity.MaintenanceStatus;
-import com.example.stark_vms_server.entity.MaintenanceType;
-import com.example.stark_vms_server.entity.User;
-import com.example.stark_vms_server.entity.Vehicle;
-import com.example.stark_vms_server.repository.MaintenanceRepository;
-import com.example.stark_vms_server.repository.UserRepository;
-import com.example.stark_vms_server.repository.VehicleRepository;
+import com.example.stark_vms_server.entity.maintenance.MaintenanceRecord;
+import com.example.stark_vms_server.entity.maintenance.MaintenanceStatus;
+import com.example.stark_vms_server.entity.maintenance.MaintenanceType;
+import com.example.stark_vms_server.entity.auth.User;
+import com.example.stark_vms_server.entity.vehicle.Vehicle;
+import com.example.stark_vms_server.repository.maintenance.MaintenanceRepository;
+import com.example.stark_vms_server.repository.auth.UserRepository;
+import com.example.stark_vms_server.repository.vehicle.VehicleRepository;
 import com.example.stark_vms_server.service.maintenance.MaintenanceScheduler;
 import java.math.BigDecimal;
 import java.time.LocalDate;

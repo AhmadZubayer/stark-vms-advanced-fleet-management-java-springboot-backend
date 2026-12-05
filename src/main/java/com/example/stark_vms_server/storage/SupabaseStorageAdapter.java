@@ -1,7 +1,7 @@
 package com.example.stark_vms_server.storage;
 
 import com.example.stark_vms_server.config.StorageProperties;
-import com.example.stark_vms_server.service.DocumentFileValidator;
+import com.example.stark_vms_server.service.document.DocumentFileValidator;
 import java.io.IOException;
 import java.net.URI;
 import org.springframework.web.util.UriComponentsBuilder;

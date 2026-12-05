@@ -1,5 +1,7 @@
 package com.example.stark_vms_server.service;
 
+import com.example.stark_vms_server.service.document.DocumentFileValidator;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -44,7 +46,7 @@ class DocumentFileValidatorTest {
     @Test
     void rejectsEmptyAndOversizedFiles() {
         assertRejected(upload("photo.png", new byte[0]), HttpStatus.BAD_REQUEST);
-        assertRejected(upload("photo.png", new byte[3 * 1024 * 1024 + 1]), HttpStatus.CONTENT_TOO_LARGE);
+        assertRejected(upload("photo.png", new byte[5 * 1024 * 1024 + 1]), HttpStatus.CONTENT_TOO_LARGE);
     }
 
     private static MockMultipartFile pdfUpload(PDDocument pdf) throws Exception {

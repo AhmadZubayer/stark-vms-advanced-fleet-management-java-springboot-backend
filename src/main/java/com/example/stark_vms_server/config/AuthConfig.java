@@ -81,6 +81,7 @@ public class AuthConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, DOCS_PATHS).permitAll()
                         .requestMatchers("/api/maintenance/**", "/api/vehicles/*/maintenance",
+                                "/api/vehicles/*/maintenance/**", "/api/dashboard",
                                 "/api/drivers/**", "/api/vehicles/*/driver", "/api/vehicles/*/drivers")
                         .access((authentication, context) -> new AuthorizationDecision(
                                 !auth.adminEmail().isEmpty()

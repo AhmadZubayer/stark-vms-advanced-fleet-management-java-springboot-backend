@@ -4,6 +4,7 @@ import java.util.Locale;
 
 public final class FailedOperation {
     private static final String VEHICLES = "/api/vehicles";
+    private static final String DOCUMENTS = "/api/documents";
     private static final String MAINTENANCE = "/api/maintenance";
     private static final String LOGIN = "/api/auth/login";
     private static final String ME = "/api/auth/me";
@@ -48,6 +49,14 @@ public final class FailedOperation {
                 case "DELETE" -> assignment ? "Driver unassignment failed." : "Driver deletion failed.";
                 case "GET" -> "Driver data could not be loaded.";
                 default -> "Driver request failed.";
+            };
+        }
+        if (target.startsWith(DOCUMENTS) || (target.startsWith(VEHICLES) && target.contains("/documents"))) {
+            return switch (verb) {
+                case "POST" -> "Document submission failed.";
+                case "PUT", "PATCH" -> "Document update failed.";
+                case "DELETE" -> "Document deletion failed.";
+                default -> "Documents could not be loaded.";
             };
         }
         if (target.startsWith(VEHICLES)) {

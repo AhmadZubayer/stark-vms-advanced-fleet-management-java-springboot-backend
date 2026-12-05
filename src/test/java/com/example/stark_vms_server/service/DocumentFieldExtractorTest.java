@@ -1,9 +1,12 @@
 package com.example.stark_vms_server.service;
 
+import com.example.stark_vms_server.service.document.DocumentDateParser;
+import com.example.stark_vms_server.service.document.DocumentFieldExtractor;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import com.example.stark_vms_server.dto.DocumentScanResponse;
+import com.example.stark_vms_server.dto.document.DocumentScanResponse;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 

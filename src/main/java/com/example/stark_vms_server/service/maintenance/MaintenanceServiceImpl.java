@@ -3,23 +3,24 @@ package com.example.stark_vms_server.service.maintenance;
 import static com.example.stark_vms_server.exception.GlobalExceptionHandler.invalidMaintenanceDate;
 import static com.example.stark_vms_server.exception.GlobalExceptionHandler.invalidMaintenanceState;
 import static com.example.stark_vms_server.exception.GlobalExceptionHandler.maintenanceNotFound;
-import static com.example.stark_vms_server.exception.GlobalExceptionHandler.pageOffsetTooLarge;
-import static com.example.stark_vms_server.exception.GlobalExceptionHandler.unsortableProperty;
 import static com.example.stark_vms_server.exception.GlobalExceptionHandler.vehicleNotFound;
 
-import com.example.stark_vms_server.dto.MaintenanceRequest;
-import com.example.stark_vms_server.dto.MaintenanceResponse;
-import com.example.stark_vms_server.entity.MaintenanceRecord;
-import com.example.stark_vms_server.entity.MaintenanceStatus;
-import com.example.stark_vms_server.entity.Vehicle;
-import com.example.stark_vms_server.repository.MaintenanceRepository;
-import com.example.stark_vms_server.repository.VehicleRepository;
+import com.example.stark_vms_server.dto.maintenance.MaintenanceRequest;
+import com.example.stark_vms_server.dto.maintenance.MaintenanceResponse;
+import com.example.stark_vms_server.entity.maintenance.MaintenanceRecord;
+import com.example.stark_vms_server.entity.maintenance.MaintenanceStatus;
+import com.example.stark_vms_server.entity.vehicle.Vehicle;
+import com.example.stark_vms_server.repository.maintenance.MaintenanceRepository;
+import com.example.stark_vms_server.repository.vehicle.VehicleRepository;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Locale;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import com.example.stark_vms_server.service.PageablePolicy;
 import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,7 +30,7 @@ public class MaintenanceServiceImpl implements MaintenanceService {
 
     private static final ZoneId DHAKA = ZoneId.of(MaintenanceScheduler.TIME_ZONE);
     private static final Set<String> SORTABLE_PROPERTIES = Set.of(
-            "maintenanceDate", "cost", "status", "type", "createdAt");
+            "id", "maintenanceDate", "cost", "status", "type", "createdAt");
 
     private final MaintenanceRepository repo;
     private final VehicleRepository vehicleRepo;
@@ -51,6 +52,26 @@ public class MaintenanceServiceImpl implements MaintenanceService {
             tryStart(record);
         }
         return toResponse(repo.saveAndFlush(record));
+    }
+
+    @Override
+    public MaintenanceResponse recordCompleted(Long vehicleId, MaintenanceRequest request) {
+        Vehicle vehicle = vehicleRepo.findForUpdate(vehicleId).orElseThrow(() -> vehicleNotFound(vehicleId));
+        if (request.maintenanceDate().isAfter(LocalDate.now(DHAKA))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Completed maintenance cannot have a future date.");
+        }
+        MaintenanceRecord record = new MaintenanceRecord(
+                vehicle, request.maintenanceDate(), request.type(), request.cost(), request.vendorName(), request.notes());
+        record.setStatus(MaintenanceStatus.COMPLETED);
+        return toResponse(repo.saveAndFlush(record));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<MaintenanceResponse> search(String query, MaintenanceStatus status, Pageable pageable) {
+        String term = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
+        return repo.search(term, status, PageablePolicy.stable(pageable, SORTABLE_PROPERTIES)).map(this::toResponse);
     }
 
     @Override
@@ -81,18 +102,11 @@ public class MaintenanceServiceImpl implements MaintenanceService {
     @Override
     @Transactional(readOnly = true)
     public Page<MaintenanceResponse> getHistory(Long vehicleId, Pageable pageable) {
-        if (pageable.isPaged() && pageable.getOffset() > Integer.MAX_VALUE) {
-            throw pageOffsetTooLarge();
-        }
-        for (Sort.Order order : pageable.getSort()) {
-            if (!SORTABLE_PROPERTIES.contains(order.getProperty())) {
-                throw unsortableProperty(order.getProperty());
-            }
-        }
+        var validatedPage = PageablePolicy.stable(pageable, SORTABLE_PROPERTIES);
         if (!vehicleRepo.existsById(vehicleId)) {
             throw vehicleNotFound(vehicleId);
         }
-        return repo.findByVehicleId(vehicleId, pageable).map(this::toResponse);
+        return repo.findByVehicleId(vehicleId, validatedPage).map(this::toResponse);
     }
 
     @Override

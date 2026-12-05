@@ -2,7 +2,7 @@ package com.example.stark_vms_server.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.stark_vms_server.service.DocumentFileValidator;
+import com.example.stark_vms_server.service.document.DocumentFileValidator;
 import com.example.stark_vms_server.storage.DocumentStorage;
 import com.example.stark_vms_server.storage.SupabaseStorageAdapter;
 import org.junit.jupiter.api.Test;

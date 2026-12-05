@@ -6,9 +6,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
-import com.example.stark_vms_server.entity.User;
-import com.example.stark_vms_server.repository.UserRepository;
-import com.example.stark_vms_server.repository.VehicleRepository;
+import com.example.stark_vms_server.entity.auth.User;
+import com.example.stark_vms_server.repository.auth.UserRepository;
+import com.example.stark_vms_server.repository.vehicle.VehicleRepository;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

@@ -1,6 +1,6 @@
 package com.example.stark_vms_server.config;
 
-import com.example.stark_vms_server.service.DocumentFileValidator;
+import com.example.stark_vms_server.service.document.DocumentFileValidator;
 import com.example.stark_vms_server.storage.DocumentStorage;
 import com.example.stark_vms_server.storage.SupabaseStorageAdapter;
 import java.net.http.HttpClient;

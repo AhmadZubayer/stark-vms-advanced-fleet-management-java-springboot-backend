@@ -1,5 +1,7 @@
 package com.example.stark_vms_server.controller;
 
+import com.example.stark_vms_server.controller.document.DocumentScanController;
+
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -12,10 +14,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.example.stark_vms_server.dto.DocumentScanResponse;
+import com.example.stark_vms_server.dto.document.DocumentScanResponse;
+import com.example.stark_vms_server.repository.vehicle.VehicleRepository;
 import com.example.stark_vms_server.exception.GlobalExceptionHandler;
-import com.example.stark_vms_server.service.DocumentFieldExtractor;
-import com.example.stark_vms_server.service.DocumentTextExtractionService;
+import com.example.stark_vms_server.service.document.DocumentFieldExtractor;
+import com.example.stark_vms_server.service.document.DocumentTextExtractionService;
 import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,11 +42,19 @@ class DocumentScanControllerTest {
         fieldExtractor = mock(DocumentFieldExtractor.class);
 
         DocumentScanController controller =
-                new DocumentScanController(textExtraction, fieldExtractor);
+                new DocumentScanController(textExtraction, fieldExtractor, mock(VehicleRepository.class));
 
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
+    }
+
+    @Test
+    void rejectsUnknownVehicleBeforeStartingOcr() throws Exception {
+        mvc.perform(multipart("/api/vehicles/42/documents/scan").file(uploadedFile())
+                        .param("type", "TAX_TOKEN"))
+                .andExpect(status().isNotFound());
+        verifyNoInteractions(textExtraction, fieldExtractor);
     }
 
     @Test
