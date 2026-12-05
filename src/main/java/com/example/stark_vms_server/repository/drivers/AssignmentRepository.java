@@ -20,6 +20,9 @@ public interface AssignmentRepository extends JpaRepository<VehicleDriverAssignm
     @EntityGraph(attributePaths = {"vehicle"})
     List<VehicleDriverAssignment> findByDriverIdInAndUnassignedAtIsNull(Collection<Long> driverIds);
 
+    @EntityGraph(attributePaths = {"vehicle", "driver"})
+    List<VehicleDriverAssignment> findByVehicleIdInAndUnassignedAtIsNull(Collection<Long> vehicleIds);
+
     boolean existsByDriverId(Long driverId);
 
     @EntityGraph(attributePaths = {"vehicle", "driver", "assignedBy"})

@@ -77,12 +77,16 @@ public class AuthConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(request -> request.getDispatcherType() == DispatcherType.ASYNC
+                                && request.getRequestURI().equals(request.getContextPath() + "/api/tracking/stream"))
+                        .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, DOCS_PATHS).permitAll()
                         .requestMatchers("/api/maintenance/**", "/api/vehicles/*/maintenance",
                                 "/api/vehicles/*/maintenance/**", "/api/dashboard",
-                                "/api/drivers/**", "/api/vehicles/*/driver", "/api/vehicles/*/drivers")
+                                "/api/drivers/**", "/api/vehicles/*/driver", "/api/vehicles/*/drivers",
+                                "/api/tracking/**")
                         .access((authentication, context) -> new AuthorizationDecision(
                                 !auth.adminEmail().isEmpty()
                                         && authentication.get() instanceof JwtAuthenticationToken token

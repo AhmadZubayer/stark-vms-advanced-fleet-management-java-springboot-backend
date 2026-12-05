@@ -139,6 +139,23 @@ class DriverManagementIT {
         String path = "/api/vehicles/" + vehicle;
 
         assign(vehicle, first, 200);
+        mvc.perform(get(DRIVERS + "/assignment-options/drivers").header(HttpHeaders.AUTHORIZATION, adminToken)
+                        .param("q", "First Driver"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty());
+        mvc.perform(get(DRIVERS + "/assignment-options/drivers").header(HttpHeaders.AUTHORIZATION, adminToken)
+                        .param("q", "next driver"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(next));
+        mvc.perform(get(DRIVERS + "/assignment-options/vehicles").header(HttpHeaders.AUTHORIZATION, adminToken)
+                        .param("q", vehicles.findById(vehicle).orElseThrow().getVehicleNumber()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty());
+        mvc.perform(get(DRIVERS + "/assignment-options/vehicles").header(HttpHeaders.AUTHORIZATION, adminToken)
+                        .param("q", vehicles.findById(otherVehicle).orElseThrow().getVehicleNumber()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(otherVehicle));
+        mvc.perform(put(path + "/driver").header(HttpHeaders.AUTHORIZATION, adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("driverId", next, "requireUnassignedVehicle", true))))
+                .andExpect(status().isConflict());
+
         assign(otherVehicle, first, 409);
         mvc.perform(patch(DRIVERS + "/" + first + "/status").header(HttpHeaders.AUTHORIZATION, adminToken)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"INACTIVE\"}"))
