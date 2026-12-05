@@ -6,6 +6,7 @@ import java.util.List;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.core.MethodParameter;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -113,11 +114,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             );
         }
 
+        if (violatedConstraint(exception).equals("vehicle_documents_vehicle_id_fkey")) {
+            return failure(HttpStatus.CONFLICT, request,
+                    "Remove the vehicle's documents before deleting it.");
+        }
+
         logger.error("Unexpected database constraint violation", exception);
         return failure(
                 HttpStatus.INTERNAL_SERVER_ERROR, request,
                 "The database could not save the change."
         );
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<SendResponse<Void>> handleConcurrentUpdate(HttpServletRequest request) {
+        return failure(HttpStatus.CONFLICT, request, "Reload the resource and retry the change.");
     }
 
     @ExceptionHandler(Exception.class)

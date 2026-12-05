@@ -15,6 +15,10 @@ RUN chmod +x mvnw && ./mvnw -B -ntp -DskipTests package
 FROM eclipse-temurin:17-jre
 WORKDIR /app
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-ben \
+    && rm -rf /var/lib/apt/lists/*
+
 # Do not run as root.
 RUN useradd --system --create-home --shell /usr/sbin/nologin app
 USER app

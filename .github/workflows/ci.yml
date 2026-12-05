@@ -44,6 +44,13 @@ jobs:
           java-version: '17'
           cache: maven
 
+      - name: Install OCR language packs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-ben
+          tesseract --list-langs | grep -Fx eng
+          tesseract --list-langs | grep -Fx ben
+
       - name: Run unit and integration tests
         run: bash ./mvnw -B -ntp verify
         env:
@@ -52,3 +59,9 @@ jobs:
           TEST_DB_PASSWORD: ci-only-password
           # Fixed signing key fixture for the disposable test environment.
           TEST_JWT_SECRET: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
+
+      - name: Build application image and check OCR languages
+        run: |
+          docker build -t stark-vms-ci .
+          docker run --rm --entrypoint tesseract stark-vms-ci --list-langs | grep -Fx eng
+          docker run --rm --entrypoint tesseract stark-vms-ci --list-langs | grep -Fx ben
