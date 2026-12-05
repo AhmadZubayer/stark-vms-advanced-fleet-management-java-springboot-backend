@@ -27,7 +27,7 @@ public final class SupabaseStorageAdapter implements DocumentStorage {
 
     private static final Pattern OBJECT_KEY = Pattern.compile(
             "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-"
-                    + "[0-9a-f]{4}-[0-9a-f]{12}\\.(pdf|jpg|png)"
+                    + "[0-9a-f]{4}-[0-9a-f]{12}\\.(pdf|jpg|png|webp)"
     );
 
     private final RestClient client;
@@ -49,25 +49,27 @@ public final class SupabaseStorageAdapter implements DocumentStorage {
         checkObjectKey(objectKey);
 
         DocumentFileValidator.DocumentFormat format = validator.validate(file);
-        String extension = switch (format) {
-            case PDF -> ".pdf";
-            case JPEG -> ".jpg";
-            case PNG -> ".png";
-        };
-
-        if (!objectKey.endsWith(extension)) {
-            throw new IllegalArgumentException(
-                    "Storage key extension does not match the file format."
-            );
-        }
-
         MediaType contentType = switch (format) {
             case PDF -> MediaType.APPLICATION_PDF;
             case JPEG -> MediaType.IMAGE_JPEG;
             case PNG -> MediaType.IMAGE_PNG;
         };
-        byte[] content = readContent(file);
+        return uploadValidated(objectKey, contentType, readContent(file));
+    }
 
+    @Override
+    public StoredFile uploadValidated(String objectKey, MediaType contentType, byte[] content) {
+        checkObjectKey(objectKey);
+        String expectedExtension = switch (contentType.toString()) {
+            case "application/pdf" -> ".pdf";
+            case "image/jpeg" -> ".jpg";
+            case "image/png" -> ".png";
+            case "image/webp" -> ".webp";
+            default -> throw new IllegalArgumentException("Unsupported storage content type.");
+        };
+        if (!objectKey.endsWith(expectedExtension)) {
+            throw new IllegalArgumentException("Storage key extension does not match the content type.");
+        }
         try {
             ResponseEntity<Void> response = client.post()
                     .uri(builder -> builder.pathSegment(

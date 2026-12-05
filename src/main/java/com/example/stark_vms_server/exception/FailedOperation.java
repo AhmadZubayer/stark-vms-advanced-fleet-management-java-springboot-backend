@@ -37,6 +37,19 @@ public final class FailedOperation {
                 default -> "Maintenance request failed.";
             };
         }
+        boolean driver = target.startsWith("/api/drivers")
+                || (target.startsWith(VEHICLES) && target.contains("/driver"));
+        if (driver) {
+            boolean assignment = target.startsWith(VEHICLES);
+            return switch (verb) {
+                case "POST" -> "Driver creation failed.";
+                case "PUT" -> assignment ? "Driver assignment failed." : "Driver update failed.";
+                case "PATCH" -> "Driver update failed.";
+                case "DELETE" -> assignment ? "Driver unassignment failed." : "Driver deletion failed.";
+                case "GET" -> "Driver data could not be loaded.";
+                default -> "Driver request failed.";
+            };
+        }
         if (target.startsWith(VEHICLES)) {
             boolean collection = target.equals(VEHICLES) || target.startsWith(VEHICLES + "?");
             return switch (verb) {

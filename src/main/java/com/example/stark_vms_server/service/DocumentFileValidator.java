@@ -29,14 +29,18 @@ public class DocumentFileValidator {
     };
 
     public DocumentFormat validate(MultipartFile file) {
+        return validate(file, MAX_FILE_BYTES);
+    }
+
+    public DocumentFormat validate(MultipartFile file, long maxBytes) {
         if (file == null || file.isEmpty()) {
             throw invalid("Upload a non-empty document.");
         }
 
-        if (file.getSize() > MAX_FILE_BYTES) {
+        if (file.getSize() > maxBytes) {
             throw new ResponseStatusException(
                     HttpStatus.CONTENT_TOO_LARGE,
-                    "Document size must not exceed 3 MB."
+                    "Document size must not exceed " + (maxBytes / (1024 * 1024)) + " MB."
             );
         }
 
