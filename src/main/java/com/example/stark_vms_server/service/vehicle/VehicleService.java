@@ -9,6 +9,8 @@ import com.example.stark_vms_server.dto.vehicle.VehicleStatsResponse;
 import com.example.stark_vms_server.dto.vehicle.VehicleWriteRequest;
 import com.example.stark_vms_server.entity.vehicle.Vehicle;
 import com.example.stark_vms_server.repository.vehicle.VehicleRepository;
+import com.example.stark_vms_server.storage.FleetFileStorage;
+import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -16,6 +18,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -26,8 +31,11 @@ public class VehicleService {
 
     private final VehicleRepository vehicleRepository;
 
-    public VehicleService(VehicleRepository vehicleRepository) {
+    private final FleetFileStorage storage;
+
+    public VehicleService(VehicleRepository vehicleRepository, FleetFileStorage storage) {
         this.vehicleRepository = vehicleRepository;
+        this.storage = storage;
     }
 
     @Transactional
@@ -112,6 +120,25 @@ public class VehicleService {
                 .orElseThrow(() -> vehicleNotFound(id));
 
         vehicleRepository.delete(vehicle);
+        storage.deleteAfterCommit(vehicle.getPhotoPath());
+    }
+
+    @Transactional
+    public VehicleResponse uploadPhoto(long id, MultipartFile file) {
+        Vehicle vehicle = vehicleRepository.findForUpdate(id)
+                .orElseThrow(() -> vehicleNotFound(id));
+        vehicle.setPhotoPath(storage.replace(true, file, vehicle.getPhotoPath()));
+        return VehicleResponse.from(vehicleRepository.saveAndFlush(vehicle));
+    }
+
+    @Transactional(readOnly = true)
+    public URI downloadPhoto(long id) {
+        Vehicle vehicle = vehicleRepository.findById(id)
+                .orElseThrow(() -> vehicleNotFound(id));
+        if (vehicle.getPhotoPath() == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "The vehicle photo was not found.");
+        }
+        return storage.download(vehicle.getPhotoPath(), "vehicle-photo");
     }
 
     private static void checkPageable(Pageable pageable) {

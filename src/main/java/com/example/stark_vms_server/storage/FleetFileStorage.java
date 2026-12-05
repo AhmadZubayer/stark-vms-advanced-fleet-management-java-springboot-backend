@@ -1,10 +1,8 @@
-package com.example.stark_vms_server.service.drivers;
+package com.example.stark_vms_server.storage;
 
 import static com.example.stark_vms_server.exception.GlobalExceptionHandler.invalidFile;
 
-import com.example.stark_vms_server.entity.drivers.DriverFileType;
 import com.example.stark_vms_server.service.document.DocumentFileValidator;
-import com.example.stark_vms_server.storage.DocumentStorage;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.ByteBuffer;
@@ -23,28 +21,29 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
-public class DriverFileStorage {
+public class FleetFileStorage {
 
-    private static final Logger log = LoggerFactory.getLogger(DriverFileStorage.class);
+    private static final Logger log = LoggerFactory.getLogger(FleetFileStorage.class);
     private static final MediaType WEBP = MediaType.valueOf("image/webp");
 
     private final DocumentFileValidator validator;
     private final DocumentStorage storage;
 
-    public DriverFileStorage(DocumentFileValidator validator, DocumentStorage storage) {
+    public FleetFileStorage(DocumentFileValidator validator, DocumentStorage storage) {
         this.validator = validator;
         this.storage = storage;
     }
 
-    public String replace(DriverFileType type, MultipartFile file, String previousKey) {
-        boolean photo = type == DriverFileType.PHOTO;
-        long maxBytes = DocumentFileValidator.MAX_FILE_BYTES;
+    public static final int MAX_PHOTO_BYTES = 1024 * 1024;
+
+    public String replace(boolean photo, MultipartFile file, String previousKey) {
+        long maxBytes = photo ? MAX_PHOTO_BYTES : DocumentFileValidator.MAX_FILE_BYTES;
         if (file.isEmpty()) {
             throw invalidFile("File is required.");
         }
         if (file.getSize() > maxBytes) {
             throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE,
-                    "The file must be 5 MB or smaller.");
+                    photo ? "The photo must be 1 MB or smaller." : "The file must be 5 MB or smaller.");
         }
 
         byte[] bytes = read(file);
@@ -82,8 +81,8 @@ public class DriverFileStorage {
         }
     }
 
-    public URI download(String key, DriverFileType type) {
-        return storage.signedDownloadUrl(key, type.name().toLowerCase(Locale.ROOT)
+    public URI download(String key, String filenameStem) {
+        return storage.signedDownloadUrl(key, filenameStem
                 + key.substring(key.lastIndexOf('.')));
     }
 
@@ -132,7 +131,7 @@ public class DriverFileStorage {
             try {
                 storage.delete(key);
             } catch (RuntimeException exception) {
-                log.warn("Driver file cleanup failed for object {}", key);
+                log.warn("Fleet file cleanup failed for object {}", key);
             }
         }
     }

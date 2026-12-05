@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.example.stark_vms_server.repository.vehicle.VehicleRepository;
 import org.junit.jupiter.api.Test;
+import com.example.stark_vms_server.storage.FleetFileStorage;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -19,7 +20,7 @@ class VehicleServiceTest {
     @Test
     void rejectsUnsupportedSortBeforeQueryingRepository() {
         VehicleRepository repository = mock(VehicleRepository.class);
-        VehicleService service = new VehicleService(repository);
+        VehicleService service = new VehicleService(repository, mock(FleetFileStorage.class));
         PageRequest page = PageRequest.of(0, 20, Sort.by("unknownProperty"));
 
         ResponseStatusException exception = assertThrows(

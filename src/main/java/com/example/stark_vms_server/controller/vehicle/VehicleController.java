@@ -14,6 +14,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +25,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -89,6 +93,22 @@ public class VehicleController {
         vehicleService.delete(id);
 
         return ResponseEntity.ok(SendResponse.done("Vehicle deleted successfully."));
+    }
+
+    @PutMapping(value = "/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<SendResponse<VehicleResponse>> uploadPhoto(
+            @PathVariable("id") long id, @RequestPart("file") MultipartFile file
+    ) {
+        return ResponseEntity.ok(SendResponse.ok("Vehicle photo saved.", vehicleService.uploadPhoto(id, file)));
+    }
+
+    @GetMapping("/{id}/photo")
+    public ResponseEntity<SendResponse<PhotoLink>> downloadPhoto(@PathVariable("id") long id) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(SendResponse.ok("Vehicle photo link created.", new PhotoLink(vehicleService.downloadPhoto(id))));
+    }
+
+    public record PhotoLink(URI url) {
     }
 
     private static Vehicle.Status parseStatus(String status) {

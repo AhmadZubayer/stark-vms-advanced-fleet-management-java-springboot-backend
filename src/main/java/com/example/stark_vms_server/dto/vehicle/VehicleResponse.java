@@ -9,7 +9,8 @@ public record VehicleResponse(
         String company,
         String model,
         String type,
-        String status
+        String status,
+        boolean hasPhoto
 ) {
     public static VehicleResponse from(Vehicle vehicle) {
         return new VehicleResponse(
@@ -19,7 +20,8 @@ public record VehicleResponse(
                 vehicle.getCompany(),
                 vehicle.getModel(),
                 vehicle.getType(),
-                vehicle.getStatus()
+                vehicle.getStatus(),
+                vehicle.getPhotoPath() != null
         );
     }
 }

@@ -35,6 +35,17 @@ public class Vehicle {
     @Column(nullable = false, length = 32)
     private String status;
 
+    @Column(name = "photo_path", length = 255)
+    private String photoPath;
+
+    public String getPhotoPath() {
+        return photoPath;
+    }
+
+    public void setPhotoPath(String photoPath) {
+        this.photoPath = photoPath;
+    }
+
     protected Vehicle() {
     }
 
