@@ -13,3 +13,9 @@ Flyway V10 raises the per-file document limit to 5 MB. The backend, Flutter and 
 The Alerts page lists expired documents and documents due today through the next 30 days in Dhaka. Records with no expiry are excluded.
 
 Final verification passed 63 backend unit tests, 19 backend integration tests and 8 Flutter tests. The integration suite processed real OCR samples and accepted an exact 5 MB PDF for each of the four document types. The running local development backend also returned the expected OCR suggestions for all four samples and served the alert list from `stark_vms`, where Flyway V10 was verified.
+
+## Multi-document review
+
+The Flutter panel selects a vehicle and one file per document type, then processes each file through `POST /api/vehicles/{vehicleId}/documents/scan`. OCR suggestions stay in the panel for review or editing. The file is stored only after confirmation. Each save has an optional upload ID scoped to the vehicle and owner, so retries return the same saved document and can resume a pending upload. Earlier single-file API clients remain supported.
+
+Verification passed 64 backend unit tests, 20 backend integration tests and 11 Flutter tests, including the in-panel flow and a partial upload failure.

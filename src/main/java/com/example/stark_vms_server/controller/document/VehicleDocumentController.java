@@ -40,10 +40,11 @@ public class VehicleDocumentController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<SendResponse<VehicleDocumentResponse>> submit(
             @PathVariable long vehicleId, @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) UUID uploadId,
             @Valid @RequestPart("metadata") VehicleDocumentWriteRequest metadata,
             @RequestPart("file") MultipartFile file
     ) {
-        var document = documents.submit(vehicleId, jwt.getSubject(), metadata, file);
+        var document = documents.submit(vehicleId, jwt.getSubject(), metadata, file, uploadId);
         URI location = URI.create("/api/vehicles/" + vehicleId + "/documents/" + document.id());
         return ResponseEntity.created(location).cacheControl(CacheControl.noStore())
                 .body(SendResponse.created("Document saved successfully.", document));

@@ -93,6 +93,15 @@ public class VehicleDocument {
             String documentNumber, String vehicleRegistrationNumber,
             LocalDate issueDate, LocalDate expiryDate, FileDetails file
     ) {
+        this(UUID.randomUUID(), vehicleId, ownerUserEmail, type, documentNumber,
+                vehicleRegistrationNumber, issueDate, expiryDate, file);
+    }
+
+    public VehicleDocument(
+            UUID id, long vehicleId, String ownerUserEmail, Type type,
+            String documentNumber, String vehicleRegistrationNumber,
+            LocalDate issueDate, LocalDate expiryDate, FileDetails file
+    ) {
         if (vehicleId < 1) {
             throw new IllegalArgumentException("A persisted vehicle is required.");
         }
@@ -102,7 +111,7 @@ public class VehicleDocument {
         Objects.requireNonNull(file, "File details are required.");
         checkDates(issueDate, expiryDate);
 
-        id = UUID.randomUUID();
+        this.id = Objects.requireNonNull(id, "A document ID is required.");
         this.vehicleId = vehicleId;
         this.ownerUserEmail = ownerUserEmail.strip();
         this.type = Objects.requireNonNull(type, "A document type is required.");
@@ -137,6 +146,21 @@ public class VehicleDocument {
         if (status != Status.ACTIVE) {
             throw new IllegalStateException("Only an active document can be edited.");
         }
+        setDetails(type, documentNumber, vehicleRegistrationNumber, issueDate, expiryDate);
+    }
+
+    public void revisePendingDetails(
+            Type type, String documentNumber, String vehicleRegistrationNumber,
+            LocalDate issueDate, LocalDate expiryDate
+    ) {
+        if (status != Status.PENDING_UPLOAD) {
+            throw new IllegalStateException("Only a pending document can be revised.");
+        }
+        setDetails(type, documentNumber, vehicleRegistrationNumber, issueDate, expiryDate);
+    }
+
+    private void setDetails(Type type, String documentNumber, String vehicleRegistrationNumber,
+                            LocalDate issueDate, LocalDate expiryDate) {
         checkDates(issueDate, expiryDate);
         this.type = Objects.requireNonNull(type, "A document type is required.");
         this.documentNumber = optionalText(documentNumber);

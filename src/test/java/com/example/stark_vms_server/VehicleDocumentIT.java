@@ -50,6 +50,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+import static org.mockito.Mockito.times;
 import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(properties = "spring.config.location=classpath:/application-test.properties")
@@ -92,8 +95,9 @@ class VehicleDocumentIT {
             when(storage.location()).thenReturn(new DocumentStorage.Location("SUPABASE", "vehicle-documents"));
             when(storage.upload(anyString(), any(MultipartFile.class))).thenAnswer(call ->
                     new DocumentStorage.StoredFile(call.getArgument(0), "image/png", fixture.file().getSize()));
+            String uploadId = UUID.randomUUID().toString();
             var result = mvc.perform(multipart(fixture.path()).file(fixture.file()).file(metadata(true))
-                            .header("Authorization", ownerToken))
+                            .param("uploadId", uploadId).header("Authorization", ownerToken))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.data.status").value("ACTIVE"))
                     .andExpect(jsonPath("$.data.storageKey").doesNotExist())
@@ -103,6 +107,11 @@ class VehicleDocumentIT {
             long version = data.path("version").asLong();
             String key = documents.findById(id).orElseThrow().getStorageKey();
             String path = fixture.path() + "/" + id;
+
+            mvc.perform(multipart(fixture.path()).file(fixture.file()).file(metadata(true))
+                            .param("uploadId", uploadId).header("Authorization", ownerToken))
+                    .andExpect(status().isCreated()).andExpect(jsonPath("$.data.id").value(id.toString()));
+            verify(storage, times(1)).upload(anyString(), any(MultipartFile.class));
 
             mvc.perform(get(fixture.path()).header("Authorization", ownerToken))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.data.content[0].id").value(id.toString()));
@@ -137,6 +146,40 @@ class VehicleDocumentIT {
             vehicles.deleteById(vehicle.getId());
             users.deleteById(owner);
             users.deleteById(other);
+        }
+    }
+
+    @Test
+    void retriesAnUploadThatFailedAfterReservation() throws Exception {
+        String owner = "retry-" + UUID.randomUUID() + "@example.test";
+        users.save(new User(owner, passwords.encode("test-password")));
+        var vehicle = vehicles.save(new Vehicle("RETRY-" + UUID.randomUUID(), "Test", "Test", "Test", "CAR", "ACTIVE"));
+        var file = pngFile();
+        var path = "/api/vehicles/" + vehicle.getId() + "/documents";
+        var uploadId = UUID.randomUUID().toString();
+        try {
+            var token = signIn(owner);
+            when(storage.location()).thenReturn(new DocumentStorage.Location("SUPABASE", "vehicle-documents"));
+            when(storage.upload(anyString(), any(MultipartFile.class)))
+                    .thenThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Storage retry test"))
+                    .thenAnswer(call -> new DocumentStorage.StoredFile(call.getArgument(0), "image/png", file.getSize()));
+            mvc.perform(multipart(path).file(file).file(metadata(true))
+                            .param("uploadId", uploadId).header("Authorization", token))
+                    .andExpect(status().isBadGateway());
+            mvc.perform(multipart(path).file(file).file(metadata(true))
+                            .param("uploadId", uploadId).header("Authorization", token))
+                    .andExpect(status().isCreated());
+            mvc.perform(get(path).header("Authorization", token))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.page.totalElements").value(1));
+            verify(storage, times(2)).upload(anyString(), any(MultipartFile.class));
+            verify(storage).delete(anyString());
+        } finally {
+            for (var status : VehicleDocument.Status.values()) {
+                documents.deleteAll(documents.findByVehicleIdAndOwnerUserEmailAndStatus(
+                        vehicle.getId(), owner, status, Pageable.unpaged()).getContent());
+            }
+            vehicles.deleteById(vehicle.getId());
+            users.deleteById(owner);
         }
     }
 

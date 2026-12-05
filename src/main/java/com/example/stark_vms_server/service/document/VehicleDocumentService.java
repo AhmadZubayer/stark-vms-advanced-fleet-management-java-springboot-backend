@@ -10,6 +10,7 @@ import com.example.stark_vms_server.repository.vehicle.VehicleRepository;
 import com.example.stark_vms_server.storage.DocumentStorage;
 import com.example.stark_vms_server.service.PageablePolicy;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -47,9 +48,19 @@ public class VehicleDocumentService {
     }
 
     public VehicleDocumentResponse submit(
-            long vehicleId, String owner, VehicleDocumentWriteRequest request, MultipartFile file
+            long vehicleId, String owner, VehicleDocumentWriteRequest request, MultipartFile file,
+            UUID uploadId
     ) {
         checkVehicle(vehicleId);
+        UUID id = uploadId == null ? UUID.randomUUID() : UUID.nameUUIDFromBytes(
+                (owner + "\n" + vehicleId + "\n" + uploadId).getBytes(StandardCharsets.UTF_8));
+        if (uploadId != null) {
+            var existing = documents.findByIdAndVehicleIdAndOwnerUserEmail(id, vehicleId, owner)
+                    .filter(document -> document.getStatus() == Status.ACTIVE);
+            if (existing.isPresent()) {
+                return VehicleDocumentResponse.from(existing.get());
+            }
+        }
         limiter.acquire();
         var format = validator.validate(file);
         String extension = switch (format) {
@@ -66,21 +77,51 @@ public class VehicleDocumentService {
         var location = storage.location();
         var details = new FileDetails(location.provider(), location.bucket(), key,
                 displayFilename(file.getOriginalFilename()), contentType, file.getSize());
-        var document = new VehicleDocument(vehicleId, owner, request.type(),
+        var document = new VehicleDocument(id, vehicleId, owner, request.type(),
                 request.documentNumber(), request.vehicleRegistrationNumber(),
                 request.issueDate(), request.expiryDate(), details);
-        transactions.executeWithoutResult(transaction -> documents.saveAndFlush(document));
+        transactions.executeWithoutResult(transaction -> {
+            if (uploadId != null) {
+                // Serialize reservations for this vehicle. The object is uploaded under a separate row lock.
+                vehicles.findForUpdate(vehicleId).orElseThrow(() -> vehicleNotFound(vehicleId));
+                if (documents.existsById(id)) {
+                    return;
+                }
+            }
+            documents.saveAndFlush(document);
+        });
 
         return transactions.execute(transaction -> {
-            VehicleDocument pending = documents.findForUpdate(document.getId()).orElseThrow();
+            VehicleDocument pending = documents.findForUpdate(id)
+                    .filter(row -> row.getVehicleId() == vehicleId && row.getOwnerUserEmail().equals(owner))
+                    .orElseThrow(VehicleDocumentService::documentNotFound);
+            if (uploadId != null && pending.getStatus() == Status.ACTIVE) {
+                return VehicleDocumentResponse.from(pending);
+            }
             if (pending.getStatus() != Status.PENDING_UPLOAD) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "The upload is no longer pending.");
             }
-            storage.upload(key, file);
+            if (!key.equals(pending.getStorageKey())) {
+                retryPending(pending, details, request);
+            }
+            storage.upload(pending.getStorageKey(), file);
             pending.markUploaded();
             documents.flush();
             return VehicleDocumentResponse.from(pending);
         });
+    }
+
+    private void retryPending(VehicleDocument pending, FileDetails details, VehicleDocumentWriteRequest request) {
+        checkStorageLocation(pending);
+        if (!pending.getContentType().equals(details.contentType())
+                || pending.getFileSizeBytes() != details.size()
+                || !pending.getOriginalFilename().equals(details.originalFilename())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Reselect the file to start a new upload.");
+        }
+        // A previous attempt may have stored the object before its metadata transaction rolled back.
+        storage.delete(pending.getStorageKey());
+        pending.revisePendingDetails(request.type(), request.documentNumber(),
+                request.vehicleRegistrationNumber(), request.issueDate(), request.expiryDate());
     }
 
     @Transactional(readOnly = true)
