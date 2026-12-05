@@ -152,8 +152,7 @@ public class DocumentFileValidator {
         }
 
         int dot = filename.lastIndexOf('.');
-        String extension = filename.substring(dot + 1)
-                .toLowerCase(Locale.ROOT);
+        String extension = dot > 0 ? filename.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
 
         return switch (extension) {
             case "pdf" -> DocumentFormat.PDF;

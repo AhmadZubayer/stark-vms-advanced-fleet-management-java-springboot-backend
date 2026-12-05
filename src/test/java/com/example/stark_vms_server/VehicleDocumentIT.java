@@ -26,6 +26,13 @@ import java.io.ByteArrayOutputStream;
 import java.net.URI;
 import java.util.UUID;
 import javax.imageio.ImageIO;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -127,7 +134,7 @@ class VehicleDocumentIT {
     }
 
     @Test
-    void scansAnUploadedImageUsingTheRealTesseractProcess() throws Exception {
+    void scansImagesAndBothKindsOfPdf() throws Exception {
         String owner = "ocr-" + UUID.randomUUID() + "@example.test";
         BufferedImage image = new BufferedImage(1100, 240, BufferedImage.TYPE_BYTE_GRAY);
         var graphics = image.createGraphics();
@@ -146,14 +153,43 @@ class VehicleDocumentIT {
         try {
             var output = new ByteArrayOutputStream();
             ImageIO.write(image, "png", output);
-            var file = new MockMultipartFile("file", "scan.png", "image/png", output.toByteArray());
-            mvc.perform(multipart("/api/documents/scan").file(file).header("Authorization", signIn(owner)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.documentNumber").value("DOC-12345"))
-                    .andExpect(jsonPath("$.data.expiryDate").value("2027-12-04"));
+            String token = signIn(owner);
+            assertScan(new MockMultipartFile("file", "scan.png", "image/png", output.toByteArray()), token);
+            assertScan(pdfFile(image), token);
+            assertScan(pdfFile(null), token);
         } finally {
             image.flush();
             users.deleteById(owner);
+        }
+    }
+
+    private void assertScan(MockMultipartFile file, String token) throws Exception {
+        mvc.perform(multipart("/api/documents/scan").file(file).header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.documentNumber").value("DOC-12345"))
+                .andExpect(jsonPath("$.data.expiryDate").value("2027-12-04"));
+    }
+
+    private static MockMultipartFile pdfFile(BufferedImage image) throws Exception {
+        try (var pdf = new PDDocument()) {
+            var page = new PDPage(new PDRectangle(550, 120));
+            pdf.addPage(page);
+            try (var content = new PDPageContentStream(pdf, page)) {
+                if (image == null) {
+                    content.beginText();
+                    content.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 20);
+                    content.newLineAtOffset(12, 78);
+                    content.showText("Document Number: DOC-12345");
+                    content.newLineAtOffset(0, -40);
+                    content.showText("Expiry Date: 04/12/2027");
+                    content.endText();
+                } else {
+                    content.drawImage(LosslessFactory.createFromImage(pdf, image), 0, 0, 550, 120);
+                }
+            }
+            var bytes = new ByteArrayOutputStream();
+            pdf.save(bytes);
+            return new MockMultipartFile("file", "scan.pdf", "application/pdf", bytes.toByteArray());
         }
     }
 
